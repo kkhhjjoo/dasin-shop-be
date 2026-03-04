@@ -18,9 +18,17 @@ app.get('/', (req, res) => {
 const productsRouter = require('./routes/products');
 const dasinRouter = require('./routes/dasin');
 const usersRouter = require('./routes/users');
+const authRouter = require('./routes/auth');
+const authController = require('./controllers/authController');
 app.use('/api/products', productsRouter);
 app.use('/dasin', dasinRouter);
 app.use('/api/users', usersRouter);
+// /api/login (이메일/비밀번호), /auth/kakao|naver|apple (소셜 로그인 진입)
+app.use('/api/products', productsRouter);
+app.use('/dasin', dasinRouter);
+app.use('/api/users', usersRouter);
+app.use('/api', authRouter); // /api/login 등 (라우터 기반)
+app.post('/api/login', authController.login);
 
 const mongoURI = process.env.LOCAL_DB_ADDRESS;
 mongoose

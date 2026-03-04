@@ -1,17 +1,45 @@
+const bcrypt = require('bcryptjs');
 const User = require('../models/User');
 
 // 프론트 SignUp 폼 필드: email, nickname, password, passwordConfirm, name,
 // birthYear, birthMonth, birthDay, gender, address
 
+const emailRegex = /^[^\s@]+@[^\s@]+?\.[^\s@]+$/;
+const nameRegex = /^[가-힣a-zA-Z0-9\s]+$/;
+
 /** 회원가입용 body 검증 (폼 필드에 맞춤) */
 function validateSignUpBody(body) {
   const { email, nickname, password, passwordConfirm, name } = body;
   const errors = [];
-  if (!email || !String(email).trim()) errors.push('email은 필수입니다.');
-  if (!nickname || !String(nickname).trim()) errors.push('nickname은 필수입니다.');
+  const trimmedEmail = email ? String(email).trim() : '';
+  const trimmedNickname = nickname ? String(nickname).trim() : '';
+  const trimmedName = name ? String(name).trim() : '';
+
+  if (!trimmedEmail) errors.push('email은 필수입니다.');
+  if (!trimmedNickname) errors.push('nickname은 필수입니다.');
   if (!password || !String(password).trim()) errors.push('password는 필수입니다.');
   if (password !== passwordConfirm) errors.push('비밀번호가 일치하지 않습니다.');
-  if (!name || !String(name).trim()) errors.push('name은 필수입니다.');
+  if (!trimmedName) errors.push('name은 필수입니다.');
+
+  if (trimmedEmail && !emailRegex.test(trimmedEmail)) {
+    errors.push('이메일 형식이 올바르지 않습니다.');
+  }
+
+  if (password && String(password).length < 8) {
+    errors.push('비밀번호는 8자 이상이어야 합니다.');
+  } else if (password && String(password).length > 64) {
+    errors.push('비밀번호는 64자 이하이어야 합니다.');
+  } else if (password) {
+    const simplePasswords = ['password', '1234', '12345', '123456', '12345678'];
+    if (simplePasswords.includes(String(password).toLowerCase())) {
+      errors.push('너무 쉬운 비밀번호입니다. 다른 비밀번호를 사용해 주세요.');
+    }
+  }
+
+  if (trimmedName && !nameRegex.test(trimmedName)) {
+    errors.push('이름에는 특수문자나 이모지를 입력할 수 없습니다.');
+  }
+
   return errors;
 }
 
@@ -85,12 +113,14 @@ exports.createUser = async (req, res) => {
     const birthDate = toBirthDate(birthYear, birthMonth, birthDay);
     const normalizedGender = ['male', 'female'].includes(gender) ? gender : '';
 
+    const hashedPassword = await bcrypt.hash(String(password), 10);
+
     const user = await User.create({
       email: String(email).trim(),
       nickname: String(nickname || '').trim(),
       name: String(name).trim(),
       user_type: userType,
-      password: password,
+      password: hashedPassword,
       address: address != null ? String(address).trim() : '',
       birthDate: birthDate || undefined,
       gender: normalizedGender,
@@ -136,7 +166,9 @@ exports.updateUser = async (req, res) => {
       }
       update.user_type = user_type;
     }
-    if (password !== undefined) update.password = password;
+    if (password !== undefined) {
+      update.password = await bcrypt.hash(String(password), 10);
+    }
     if (address !== undefined) update.address = String(address).trim();
     if (birthYear !== undefined || birthMonth !== undefined || birthDay !== undefined) {
       const birthDate = toBirthDate(
