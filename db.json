@@ -1,0 +1,151 @@
+{
+  "products": [
+    {
+      "id": "1",
+      "rank": 1,
+      "name": "[복구특가] 닭신 닭가슴살 9,900원 균일가 골라담기",
+      "description": "닭가슴살 9,900원 균일가 골라담기~",
+      "price": 9900,
+      "originalPrice": 30000,
+      "discountRate": 67,
+      "imageUrl": "/images/dakin-chicken-breast.png",
+      "badge": "복구 특가",
+      "category": "닭가슴살",
+      "variants": [
+        { "name": "오븐구이 소스 닭가슴살" },
+        { "name": "오븐구이 스팀 닭가슴살" },
+        { "name": "허니버터 닭가슴살" },
+        { "name": "매운맛 닭가슴살" },
+        { "name": "갈비맛 닭가슴살" },
+        { "name": "불고기 닭가슴살" },
+        { "name": "양념 닭가슴살" },
+        { "name": "후라이드 닭가슴살" },
+        { "name": "치킨스테이크 닭가슴살" },
+        { "name": "소금구이 닭가슴살" }
+      ]
+    },
+    {
+      "id": "2",
+      "rank": 2,
+      "name": "[1+1+1] 든든한 한끼 오늘은 현미밥",
+      "description": "100% 국내산 쌀&현미로 만든 건강한 현미밥 식단",
+      "price": 6300,
+      "originalPrice": 9000,
+      "discountRate": 30,
+      "imageUrl": "/images/product1.png",
+      "badge": "1+1+1",
+      "category": "현미밥",
+      "variants": []
+    },
+    {
+      "id": "3",
+      "rank": 3,
+      "name": "곤약 꼬마 김밥 7종",
+      "description": "한끼 165kcal~ 탄수화물 저감 꼬마김밥",
+      "price": 3500,
+      "originalPrice": 4000,
+      "discountRate": 13,
+      "imageUrl": "/images/product2.png",
+      "badge": "",
+      "category": "김밥",
+      "variants": [
+        { "name": "햄야채" },
+        { "name": "스팸계란" },
+        { "name": "돈까스" }
+      ]
+    },
+    {
+      "id": "4",
+      "rank": 4,
+      "name": "[2+1] 닥터리브 단백질 샐러드 5종",
+      "description": "고단백 저칼로리 다이어트 샐러드",
+      "price": 5900,
+      "originalPrice": 7900,
+      "discountRate": 25,
+      "imageUrl": "/images/product3.png",
+      "badge": "2+1",
+      "category": "샐러드",
+      "variants": [
+        { "name": "치킨 시저" },
+        { "name": "참치 그릭" },
+        { "name": "닭가슴살 허니머스타드" },
+        { "name": "스테이크 올리브" },
+        { "name": "에그 마요" }
+      ]
+    },
+    {
+      "id": "5",
+      "rank": 5,
+      "name": "든든 도시락 6종",
+      "description": "한 끼 400kcal 이하 든든 도시락",
+      "price": 4900,
+      "originalPrice": 6500,
+      "discountRate": 25,
+      "imageUrl": "/images/product4.png",
+      "badge": "인기",
+      "category": "도시락",
+      "variants": [
+        { "name": "닭가슴살 덮밥" },
+        { "name": "제육 덮밥" },
+        { "name": "불고기 덮밥" },
+        { "name": "치킨마요 덮밥" },
+        { "name": "김치제육 덮밥" },
+        { "name": "간장닭 덮밥" }
+      ]
+    },
+    {
+      "id": "6",
+      "rank": 6,
+      "name": "[1+1] 곤약면 3종",
+      "description": "한 끼 50kcal 저탄수화물 곤약면",
+      "price": 2900,
+      "originalPrice": 3500,
+      "discountRate": 17,
+      "imageUrl": "/images/product5.png",
+      "badge": "1+1",
+      "category": "면류",
+      "variants": [
+        { "name": "짜장 곤약면" },
+        { "name": "짬뽕 곤약면" },
+        { "name": "비빔 곤약면" }
+      ]
+    },
+    {
+      "id": "7",
+      "rank": 7,
+      "name": "프로틴 쉐이크 4종",
+      "description": "한 잔에 단백질 25g, 120kcal",
+      "price": 2500,
+      "originalPrice": 3000,
+      "discountRate": 17,
+      "imageUrl": "/images/product6.png",
+      "badge": "",
+      "category": "음료",
+      "variants": [
+        { "name": "초코" },
+        { "name": "바닐라" },
+        { "name": "딸기" },
+        { "name": "커피" }
+      ]
+    },
+    {
+      "id": "8",
+      "rank": 8,
+      "name": "[복구특가] 닭가슴살 스낵 5종",
+      "description": "바삭한 닭가슴살 스낵 한 봉 80kcal",
+      "price": 1500,
+      "originalPrice": 2500,
+      "discountRate": 40,
+      "imageUrl": "/images/product7.png",
+      "badge": "복구 특가",
+      "category": "스낵",
+      "variants": [
+        { "name": "바베큐" },
+        { "name": "치즈" },
+        { "name": "갈비맛" },
+        { "name": "매운맛" },
+        { "name": "소금맛" }
+      ]
+    }
+  ]
+}
