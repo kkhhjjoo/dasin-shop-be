@@ -6,9 +6,8 @@ const authController = require('../controllers/authController');
 router.post('/login', authController.login);
 
 // 소셜 로그인 진입점
-router.get('/auth/kakao', authController.kakaoRedirect);
-router.get('/auth/naver', authController.naverRedirect);
-router.get('/auth/apple', authController.appleRedirect);
+// router.get('/auth/kakao', authController.kakaoRedirect);
+// router.get('/auth/naver', authController.naverRedirect);
+// router.get('/auth/apple', authController.appleRedirect);
 
 module.exports = router;
-
