@@ -44,6 +44,42 @@ exports.login = async (req, res) => {
   }
 };
 
+// GET /api/me - 토큰으로 현재 유저 정보 조회
+exports.getMe = async (req, res) => {
+  try {
+    const authHeader = req.headers.authorization || '';
+    let token = null;
+
+    if (authHeader.startsWith('Bearer ')) {
+      token = authHeader.slice(7);
+    } else if (req.query.token) {
+      token = String(req.query.token);
+    } else if (req.body && req.body.token) {
+      token = String(req.body.token);
+    }
+
+    if (!token) {
+      return res.status(401).json({ error: '인증 토큰이 필요합니다.' });
+    }
+
+    let payload;
+    try {
+      payload = jwt.verify(token, JWT_SECRET);
+    } catch (err) {
+      return res.status(401).json({ error: '유효하지 않은 토큰입니다.' });
+    }
+
+    const user = await User.findById(payload.id).select('-password').lean();
+    if (!user) {
+      return res.status(404).json({ error: '유저를 찾을 수 없습니다.' });
+    }
+
+    res.json(user);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+};
+
 // Kakao OAuth 진입
 exports.kakaoRedirect = (req, res) => {
   const clientId = process.env.KAKAO_CLIENT_ID;
@@ -75,6 +111,128 @@ exports.naverRedirect = (req, res) => {
     `&state=${encodeURIComponent(state)}`;
 
   res.redirect(naverAuthUrl);
+};
+
+const FRONTEND_URL = process.env.FRONTEND_URL || 'http://localhost:5173';
+
+function redirectWithToken(res, token, error = null) {
+  const url = new URL(FRONTEND_URL);
+  url.pathname = '/';
+  if (token) url.searchParams.set('token', token);
+  if (error) url.searchParams.set('login_error', error);
+  res.redirect(url.toString());
+}
+
+// Kakao OAuth 콜백 (코드 → 토큰 → 유저 정보 → 우리 JWT 발급)
+exports.kakaoCallback = async (req, res) => {
+  const { code } = req.query;
+  const clientId = process.env.KAKAO_CLIENT_ID;
+  const redirectUri = process.env.KAKAO_REDIRECT_URI;
+  const clientSecret = process.env.KAKAO_CLIENT_SECRET;
+  if (!code || !clientId || !redirectUri) {
+    return redirectWithToken(res, null, 'kakao_config');
+  }
+  try {
+    const tokenRes = await fetch('https://kauth.kakao.com/oauth/token', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({
+        grant_type: 'authorization_code',
+        client_id: clientId,
+        redirect_uri: redirectUri,
+        code: String(code),
+        ...(clientSecret && { client_secret: clientSecret }),
+      }),
+    });
+    const tokenData = await tokenRes.json();
+    if (tokenData.error) {
+      return redirectWithToken(res, null, 'kakao_token');
+    }
+    const meRes = await fetch('https://kapi.kakao.com/v2/user/me', {
+      headers: { Authorization: `Bearer ${tokenData.access_token}` },
+    });
+    const me = await meRes.json();
+    const kakaoId = me.id;
+    const email = me.kakao_account?.email || `kakao_${kakaoId}@kakao.local`;
+    const name = me.kakao_account?.profile?.nickname || me.properties?.nickname || '카카오사용자';
+    let user = await User.findOne({ email });
+    if (!user) {
+      const hashed = await bcrypt.hash(String(kakaoId + Date.now()), 10);
+      user = await User.create({
+        email,
+        nickname: name,
+        name,
+        password: hashed,
+        user_type: 'customer',
+      });
+    }
+    const token = jwt.sign(
+      { id: user._id.toString(), email: user.email, name: user.name, user_type: user.user_type },
+      JWT_SECRET,
+      { expiresIn: JWT_EXPIRES_IN }
+    );
+    redirectWithToken(res, token);
+  } catch (err) {
+    redirectWithToken(res, null, 'kakao_error');
+  }
+};
+
+// Naver OAuth 콜백
+exports.naverCallback = async (req, res) => {
+  const { code, state } = req.query;
+  const clientId = process.env.NAVER_CLIENT_ID;
+  const clientSecret = process.env.NAVER_CLIENT_SECRET;
+  const redirectUri = process.env.NAVER_REDIRECT_URI;
+  if (!code || !clientId || !clientSecret || !redirectUri) {
+    return redirectWithToken(res, null, 'naver_config');
+  }
+  try {
+    const tokenRes = await fetch('https://nid.naver.com/oauth2.0/token', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({
+        grant_type: 'authorization_code',
+        client_id: clientId,
+        client_secret: clientSecret,
+        redirect_uri: redirectUri,
+        state: state || '',
+        code: String(code),
+      }),
+    });
+    const tokenData = await tokenRes.json();
+    if (tokenData.error) {
+      return redirectWithToken(res, null, 'naver_token');
+    }
+    const meRes = await fetch('https://openapi.naver.com/v1/nid/me', {
+      headers: { Authorization: `Bearer ${tokenData.access_token}` },
+    });
+    const me = await meRes.json();
+    if (me.resultcode !== '00') {
+      return redirectWithToken(res, null, 'naver_user');
+    }
+    const nid = me.response?.id;
+    const email = me.response?.email || `naver_${nid}@naver.local`;
+    const name = me.response?.name || me.response?.nickname || '네이버사용자';
+    let user = await User.findOne({ email });
+    if (!user) {
+      const hashed = await bcrypt.hash(String(nid + Date.now()), 10);
+      user = await User.create({
+        email,
+        nickname: name,
+        name,
+        password: hashed,
+        user_type: 'customer',
+      });
+    }
+    const token = jwt.sign(
+      { id: user._id.toString(), email: user.email, name: user.name, user_type: user.user_type },
+      JWT_SECRET,
+      { expiresIn: JWT_EXPIRES_IN }
+    );
+    redirectWithToken(res, token);
+  } catch (err) {
+    redirectWithToken(res, null, 'naver_error');
+  }
 };
 
 // Apple OAuth 진입 (간단 위임용)
