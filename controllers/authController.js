@@ -5,6 +5,10 @@ const User = require('../models/User');
 const JWT_SECRET = process.env.JWT_SECRET || 'dev_jwt_secret_change_me';
 const JWT_EXPIRES_IN = process.env.JWT_EXPIRES_IN || '7d';
 
+// refresh token은 별도 시크릿/만료시간을 둘 수 있다.
+const REFRESH_SECRET = process.env.JWT_REFRESH_SECRET || JWT_SECRET;
+const REFRESH_EXPIRES_IN = process.env.JWT_REFRESH_EXPIRES_IN || '30d';
+
 // POST /api/login
 exports.login = async (req, res) => {
   try {
@@ -27,18 +31,53 @@ exports.login = async (req, res) => {
     const obj = user.toObject();
     delete obj.password;
 
-    const token = jwt.sign(
-      {
-        id: user._id.toString(),
-        email: user.email,
-        name: user.name,
-        user_type: user.user_type,
-      },
-      JWT_SECRET,
-      { expiresIn: JWT_EXPIRES_IN }
-    );
+    const payload = {
+      id: user._id.toString(),
+      email: user.email,
+      name: user.name,
+      user_type: user.user_type,
+    };
 
-    res.json({ user: obj, token });
+    const token = jwt.sign(payload, JWT_SECRET, { expiresIn: JWT_EXPIRES_IN });
+    const refreshToken = jwt.sign(payload, REFRESH_SECRET, { expiresIn: REFRESH_EXPIRES_IN });
+
+    res.json({ user: obj, token, refreshToken });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+};
+
+// POST /api/refresh - refreshToken으로 access token 재발급
+exports.refresh = async (req, res) => {
+  try {
+    const { refreshToken } = req.body || {};
+    if (!refreshToken || !String(refreshToken).trim()) {
+      return res.status(400).json({ error: 'refreshToken이 필요합니다.' });
+    }
+
+    let payload;
+    try {
+      payload = jwt.verify(String(refreshToken), REFRESH_SECRET);
+    } catch (err) {
+      return res.status(401).json({ error: '유효하지 않은 refreshToken 입니다.' });
+    }
+
+    const user = await User.findById(payload.id);
+    if (!user) {
+      return res.status(404).json({ error: '유저를 찾을 수 없습니다.' });
+    }
+
+    const newPayload = {
+      id: user._id.toString(),
+      email: user.email,
+      name: user.name,
+      user_type: user.user_type,
+    };
+
+    const token = jwt.sign(newPayload, JWT_SECRET, { expiresIn: JWT_EXPIRES_IN });
+    const newRefreshToken = jwt.sign(newPayload, REFRESH_SECRET, { expiresIn: REFRESH_EXPIRES_IN });
+
+    res.json({ token, refreshToken: newRefreshToken });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }

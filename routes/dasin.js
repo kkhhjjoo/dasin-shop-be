@@ -26,7 +26,8 @@ router.post('/', async (req, res) => {
       return res.status(400).json({ error: 'body에 products 배열이 필요합니다.' });
     }
 
-    const toInsert = products.map((p) => ({
+    const toInsert = products.map((p, i) => ({
+      sku: (p.sku && String(p.sku).trim()) ? String(p.sku).trim() : `SKU-${Date.now()}-${i}`,
       rank: p.rank,
       name: p.name,
       description: p.description || '',
